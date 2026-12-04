@@ -8,13 +8,19 @@
  * @author Administrator
  */
 public class Report extends javax.swing.JFrame {
+    int loginUserId;
+    String loginUsername;
 
     /**
      * Creates new form Report
      */
-    public Report() {
+    public Report(int userId, String username) {
         initComponents();
-    }
+        this.loginUserId = userId;
+        this.loginUsername = username;
+}
+    
+    
 
     /**
      * This method is called from within the constructor to initialize the form.
@@ -269,7 +275,7 @@ public class Report extends javax.swing.JFrame {
         /* Create and display the form */
         java.awt.EventQueue.invokeLater(new Runnable() {
             public void run() {
-                new Report().setVisible(true);
+                new Report(1, "Admin").setVisible(true);
             }
         });
     }

@@ -1,3 +1,7 @@
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import javax.swing.JOptionPane;
 /*
  * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
  * Click nbfs://nbhost/SystemFileSystem/Templates/GUIForms/JFrame.java to edit this template
@@ -8,13 +12,55 @@
  * @author Administrator
  */
 public class Employee extends javax.swing.JFrame {
-
+    int loginUserId;
+    String loginUsername;
     /**
      * Creates new form Employee
      */
-    public Employee() {
-        initComponents();
+    public Employee(int userId, String username) {
+    initComponents();
+    this.loginUserId = userId;
+    this.loginUsername = username;
+    lblEmployeeName.setText("Welcome, " + username + " (Employee)");
+    loadDashboard();
     }
+    
+    //Default Constructor
+    public Employee() {
+         initComponents();
+        this.loginUserId = 2;
+        this.loginUsername = "emp1";
+        loadDashboard();
+    }
+    
+    //Dashboard Logic
+    private void loadDashboard() {
+        try (Connection conn = DBConnection.getConnection()) {
+            if (conn == null) return;
+
+            // Total Orders (Gamit ang lblOrdersCount mo)
+            try (PreparedStatement pst2 = conn.prepareStatement("SELECT COUNT(*) FROM tblOrders")) {
+                ResultSet rs2 = pst2.executeQuery();
+                if (rs2.next()) lblOrdersCount.setText(String.valueOf(rs2.getInt(1)));
+            }
+
+            //Pending Order
+            String sqlPending = "SELECT COUNT(*) AS PendingCount " +
+                                "FROM tblOrders o " +
+                                "INNER JOIN tblStatus st ON o.StatusID = st.StatusID " +
+                                "WHERE st.StatusName = 'Pending' ";
+            
+            try (PreparedStatement pst3 = conn.prepareStatement(sqlPending)) {
+                ResultSet rs3 = pst3.executeQuery();
+                if (rs3.next()) lblPendingCount.setText(String.valueOf(rs3.getInt(1)));
+            }
+
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, "Dashboard Error: " + e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+    
+   
 
     /**
      * This method is called from within the constructor to initialize the form.
@@ -87,6 +133,11 @@ public class Employee extends javax.swing.JFrame {
         btnNewOrder.setBorderPainted(false);
         btnNewOrder.setFocusPainted(false);
         btnNewOrder.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        btnNewOrder.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnNewOrderActionPerformed(evt);
+            }
+        });
         sidebarPanel.add(btnNewOrder, new org.netbeans.lib.awtextra.AbsoluteConstraints(15, 160, 200, 42));
 
         btnCustomer.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
@@ -95,6 +146,11 @@ public class Employee extends javax.swing.JFrame {
         btnCustomer.setBorderPainted(false);
         btnCustomer.setFocusPainted(false);
         btnCustomer.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        btnCustomer.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnCustomerActionPerformed(evt);
+            }
+        });
         sidebarPanel.add(btnCustomer, new org.netbeans.lib.awtextra.AbsoluteConstraints(15, 210, 200, 42));
 
         btnLogout.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
@@ -103,6 +159,11 @@ public class Employee extends javax.swing.JFrame {
         btnLogout.setBorderPainted(false);
         btnLogout.setFocusPainted(false);
         btnLogout.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        btnLogout.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnLogoutActionPerformed(evt);
+            }
+        });
         sidebarPanel.add(btnLogout, new org.netbeans.lib.awtextra.AbsoluteConstraints(15, 580, 200, 42));
 
         getContentPane().add(sidebarPanel, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 0, 230, 650));
@@ -208,6 +269,27 @@ public class Employee extends javax.swing.JFrame {
         pack();
     }// </editor-fold>//GEN-END:initComponents
 
+    private void btnCustomerActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnCustomerActionPerformed
+        // TODO add your handling code here:
+        new Customer(loginUserId, loginUsername).setVisible(true);
+        this.dispose();
+    }//GEN-LAST:event_btnCustomerActionPerformed
+
+    private void btnNewOrderActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnNewOrderActionPerformed
+        // TODO add your handling code here:
+        new Order(loginUserId, loginUsername).setVisible(true);
+        this.dispose();
+    }//GEN-LAST:event_btnNewOrderActionPerformed
+
+    private void btnLogoutActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnLogoutActionPerformed
+        // TODO add your handling code here:
+        int confirm = JOptionPane.showConfirmDialog(this, "Are you sure you want to logout?", "Logout", JOptionPane.YES_NO_OPTION);
+        if (confirm == JOptionPane.YES_OPTION) {
+            this.dispose();
+            new LOGIN().setVisible(true); 
+        }
+    }//GEN-LAST:event_btnLogoutActionPerformed
+
     /**
      * @param args the command line arguments
      */
@@ -238,7 +320,7 @@ public class Employee extends javax.swing.JFrame {
         /* Create and display the form */
         java.awt.EventQueue.invokeLater(new Runnable() {
             public void run() {
-                new Employee().setVisible(true);
+                new Employee(2, "emp1").setVisible(true);
             }
         });
     }

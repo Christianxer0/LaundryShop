@@ -1,7 +1,12 @@
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import javax.swing.JOptionPane;
+
 /*
  * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
  * Click nbfs://nbhost/SystemFileSystem/Templates/GUIForms/JFrame.java to edit this template
- */
+ */ 
 
 /**
  *
@@ -102,6 +107,11 @@ public class LOGIN extends javax.swing.JFrame {
         btnLogin.setBorderPainted(false);
         btnLogin.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btnLogin.setFocusPainted(false);
+        btnLogin.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnLoginActionPerformed(evt);
+            }
+        });
         jPanel2.add(btnLogin, new org.netbeans.lib.awtextra.AbsoluteConstraints(40, 320, 320, 48));
 
         lblHint.setFont(new java.awt.Font("Segoe UI", 0, 11)); // NOI18N
@@ -114,6 +124,75 @@ public class LOGIN extends javax.swing.JFrame {
 
         pack();
     }// </editor-fold>//GEN-END:initComponents
+
+    private void btnLoginActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnLoginActionPerformed
+        String username = txtUsername.getText().trim();
+    String password = new String(txtPassword.getPassword()).trim();
+
+    // 1. Blank Check
+    if (username.isEmpty() || password.isEmpty()) {
+        JOptionPane.showMessageDialog(this, "Please enter username and password.", "Missing Input", JOptionPane.WARNING_MESSAGE);
+        return;
+    }
+
+    // 2. Password Format Check (JR@9_01 / CPL@1_01)
+    if (!password.matches("^[A-Z]{2,3}@\\d{1,2}_\\d{2}$")) {
+        JOptionPane.showMessageDialog(this,
+            "Invalid password format!\n\nAdmin: JR@9_01\nEmployee: CPL@1_01", "Invalid Format", JOptionPane.ERROR_MESSAGE);
+        return;
+    }
+
+    // 3. Database Connection & Query
+    String sql = "SELECT * FROM tblUsers WHERE Username=? AND Password=?";
+    Connection conn = DBConnection.getConnection();
+    
+    if (conn == null) {
+            return;
+        }
+    
+   
+    try ( PreparedStatement pst = conn.prepareStatement(sql)) {
+
+        pst.setString(1, username);
+        pst.setString(2, password);
+        
+        try (ResultSet rs = pst.executeQuery()) {
+            if (rs.next()) {
+               
+                if (rs.getBoolean("IsLocked")) {
+                    JOptionPane.showMessageDialog(this, "Account is LOCKED.\nMax username changes reached (3/3).", "Account Locked", JOptionPane.ERROR_MESSAGE);
+                    return;
+                }
+                // Get data
+                String role = rs.getString("Role");
+                int userId = rs.getInt("UserID");
+                String realUsername = rs.getString("Username");
+                int changeCount = rs.getInt("ChangeCount");
+
+                JOptionPane.showMessageDialog(this, "Welcome, " + realUsername + " (" + role + ")!");
+                this.dispose();
+
+                // Role-based Routing
+                if (role.equalsIgnoreCase("Admin")) {
+                   new Admin(userId, realUsername, changeCount).setVisible(true);
+                } else {
+                    new Employee(userId, realUsername).setVisible(true);
+                }
+                
+            } else {
+                JOptionPane.showMessageDialog(this, "Wrong username or password.", 
+                        "Login Failed", JOptionPane.ERROR_MESSAGE);
+                txtPassword.setText("");
+                txtPassword.requestFocus();
+            }
+        }
+    } catch (Exception e) {
+        JOptionPane.showMessageDialog(this, "Database Error: " + e.getMessage(), 
+                "Error", JOptionPane.ERROR_MESSAGE);
+        e.printStackTrace();
+    }
+
+    }//GEN-LAST:event_btnLoginActionPerformed
 
     /**
      * @param args the command line arguments

@@ -8,11 +8,17 @@
  * @author Administrator
  */
 public class ChangeUsername extends javax.swing.JFrame {
+    int loginUserId;
+    String loginUsername;
+    int loginChangeCount;
 
     /**
      * Creates new form ChangeUsername
      */
-    public ChangeUsername() {
+    public ChangeUsername(int userId, String username, int changeCount) {
+        this.loginUserId = userId;
+        this.loginUsername = username;
+        this.loginChangeCount = changeCount;
         initComponents();
     }
 
@@ -175,7 +181,7 @@ public class ChangeUsername extends javax.swing.JFrame {
         /* Create and display the form */
         java.awt.EventQueue.invokeLater(new Runnable() {
             public void run() {
-                new ChangeUsername().setVisible(true);
+                new ChangeUsername(1, "admin", 0).setVisible(true);
             }
         });
     }

@@ -1,3 +1,10 @@
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import javax.swing.JOptionPane;
+import javax.swing.table.DefaultTableModel;
+
+
 /*
  * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
  * Click nbfs://nbhost/SystemFileSystem/Templates/GUIForms/JFrame.java to edit this template
@@ -8,13 +15,66 @@
  * @author Administrator
  */
 public class Customer extends javax.swing.JFrame {
-
+    int loginUserId;
+    String loginUsername;
+    int selectedCustomerId = -1;
     /**
      * Creates new form Customer
      */
+    
+    
+    public Customer(int userId, String username) {
+        initComponents();
+        this.loginUserId = userId;
+        this.loginUsername = username;
+        loadCustomer();
+    }
+    
+    //Constructor
     public Customer() {
         initComponents();
+        loadCustomer();
     }
+    
+    private void clearFields() {
+        txtName.setText("");
+        txtPhone.setText("");
+        txtAddress.setText("");
+        txtSearch.setText("");
+        selectedCustomerId = 1;
+        tblCustomers.clearSelection();
+    }
+    
+    private void loadCustomer() {
+        String sql = "SELECT CustomerID, FullName, Phone, Address, DateAdded FROM tblCustomers ORDER BY CustomerID DESC";
+        
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement pst = conn.prepareStatement(sql);
+             ResultSet rs = pst.executeQuery()) {
+            if(conn == null) return;
+            
+            DefaultTableModel model = (DefaultTableModel) tblCustomers.getModel();
+            model.setRowCount(0);
+            
+             while (rs.next()) {
+                model.addRow(new Object[]{
+                    rs.getInt("CustomerID"),
+                    rs.getString("FullName"),
+                    rs.getString("Phone"),
+                    rs.getString("Address"),
+                    rs.getDate("DateAdded")
+                });
+        }
+    } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, "Load Error: " + e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+    
+    
+    
+    
+    
+
 
     /**
      * This method is called from within the constructor to initialize the form.
@@ -74,6 +134,11 @@ public class Customer extends javax.swing.JFrame {
         btnBack.setText("Back");
         btnBack.setBorderPainted(false);
         btnBack.setFocusPainted(false);
+        btnBack.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnBackActionPerformed(evt);
+            }
+        });
         headerPanel.add(btnBack, new org.netbeans.lib.awtextra.AbsoluteConstraints(790, 20, 80, 35));
 
         getContentPane().add(headerPanel, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 0, 900, 80));
@@ -99,6 +164,11 @@ public class Customer extends javax.swing.JFrame {
         txtName.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
         txtName.setForeground(new java.awt.Color(15, 23, 42));
         txtName.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(203, 213, 225)));
+        txtName.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                txtNameActionPerformed(evt);
+            }
+        });
         formPanel.add(txtName, new org.netbeans.lib.awtextra.AbsoluteConstraints(20, 75, 290, 45));
 
         lblPhone.setFont(new java.awt.Font("Segoe UI", 1, 11)); // NOI18N
@@ -133,6 +203,11 @@ public class Customer extends javax.swing.JFrame {
         btnAdd.setText("ADD");
         btnAdd.setBorderPainted(false);
         btnAdd.setFocusPainted(false);
+        btnAdd.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnAddActionPerformed(evt);
+            }
+        });
         formPanel.add(btnAdd, new org.netbeans.lib.awtextra.AbsoluteConstraints(20, 335, 90, 40));
 
         btnUpdate.setBackground(new java.awt.Color(234, 88, 12));
@@ -141,6 +216,11 @@ public class Customer extends javax.swing.JFrame {
         btnUpdate.setText("UPDATE");
         btnUpdate.setBorderPainted(false);
         btnUpdate.setFocusPainted(false);
+        btnUpdate.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnUpdateActionPerformed(evt);
+            }
+        });
         formPanel.add(btnUpdate, new org.netbeans.lib.awtextra.AbsoluteConstraints(120, 335, 90, 40));
 
         btnDelete.setBackground(new java.awt.Color(220, 38, 38));
@@ -149,12 +229,22 @@ public class Customer extends javax.swing.JFrame {
         btnDelete.setText("DELETE");
         btnDelete.setBorderPainted(false);
         btnDelete.setFocusPainted(false);
+        btnDelete.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnDeleteActionPerformed(evt);
+            }
+        });
         formPanel.add(btnDelete, new org.netbeans.lib.awtextra.AbsoluteConstraints(220, 335, 90, 40));
 
         btnClear.setForeground(new java.awt.Color(100, 116, 139));
         btnClear.setText("Clear Form");
         btnClear.setBorderPainted(false);
         btnClear.setFocusPainted(false);
+        btnClear.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnClearActionPerformed(evt);
+            }
+        });
         formPanel.add(btnClear, new org.netbeans.lib.awtextra.AbsoluteConstraints(20, 385, 290, 30));
 
         mainPanel.add(formPanel, new org.netbeans.lib.awtextra.AbsoluteConstraints(25, 20, 330, 460));
@@ -183,22 +273,32 @@ public class Customer extends javax.swing.JFrame {
         btnSearch.setText("Search");
         btnSearch.setBorderPainted(false);
         btnSearch.setFocusPainted(false);
+        btnSearch.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnSearchActionPerformed(evt);
+            }
+        });
         tablePane.add(btnSearch, new org.netbeans.lib.awtextra.AbsoluteConstraints(385, 48, 90, 30));
 
         tblCustomers.setModel(new javax.swing.table.DefaultTableModel(
             new Object [][] {
-                {null, null, null, null},
-                {null, null, null, null},
-                {null, null, null, null},
-                {null, null, null, null}
+                {null, null, null, null, null},
+                {null, null, null, null, null},
+                {null, null, null, null, null},
+                {null, null, null, null, null}
             },
             new String [] {
-                "Customer ID", "Name", "Phone", "Address"
+                "Customer ID", "Name", "Phone", "Address", "DateAdded"
             }
         ));
         tblCustomers.setGridColor(new java.awt.Color(226, 232, 240));
         tblCustomers.setRowHeight(30);
         tblCustomers.setSelectionBackground(new java.awt.Color(191, 219, 254));
+        tblCustomers.addMouseListener(new java.awt.event.MouseAdapter() {
+            public void mouseClicked(java.awt.event.MouseEvent evt) {
+                tblCustomersMouseClicked(evt);
+            }
+        });
         jScrollPane2.setViewportView(tblCustomers);
 
         tblCustomer.setViewportView(jScrollPane2);
@@ -211,6 +311,193 @@ public class Customer extends javax.swing.JFrame {
 
         pack();
     }// </editor-fold>//GEN-END:initComponents
+
+    private void btnAddActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnAddActionPerformed
+        // TODO add your handling code here:
+        String name = txtName.getText().trim();
+        String phone = txtPhone.getText().trim();
+        String address = txtAddress.getText().trim();
+        
+        
+        //iF placeholder is empty
+        if (name.isEmpty() || phone.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Full Name and Phone are required.", "Warning", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        
+        //IF phone is not long or haev exccessive character
+         if (!phone.matches("^09\\d{9}$")) {
+            JOptionPane.showMessageDialog(this, "Phone must be 11 digits and start with 09.\nExample: 09171234567", "Invalid Phone", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+         
+           String sql = "INSERT INTO tblCustomers (FullName, Phone, Address, DateAdded) VALUES (?, ?, ?, Date())";
+           
+           try (Connection conn = DBConnection.getConnection();
+             PreparedStatement pst = conn.prepareStatement(sql)) {
+                if (conn == null) return;
+
+            pst.setString(1, name);
+            pst.setString(2, phone);
+            pst.setString(3, address);
+            pst.executeUpdate();
+
+            JOptionPane.showMessageDialog(this, "Customer added successfully!");
+            clearFields();
+            loadCustomer();
+           } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, "Add Error: " + e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+           }
+    }//GEN-LAST:event_btnAddActionPerformed
+
+    private void txtNameActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtNameActionPerformed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_txtNameActionPerformed
+
+    private void tblCustomersMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_tblCustomersMouseClicked
+         int row = tblCustomers.getSelectedRow();
+         //getting the row organize and input the user
+         if (row >= 0) {
+            selectedCustomerId = Integer.parseInt(tblCustomers.getValueAt(row, 0).toString());
+            txtName.setText(tblCustomers.getValueAt(row, 1).toString()); 
+            txtPhone.setText(tblCustomers.getValueAt(row, 2).toString());
+            txtAddress.setText(tblCustomers.getValueAt(row, 3) != null ? tblCustomers.getValueAt(row, 3).toString() : "");
+        }
+    }//GEN-LAST:event_tblCustomersMouseClicked
+
+    private void btnUpdateActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnUpdateActionPerformed
+        if (selectedCustomerId == -1) {
+            JOptionPane.showMessageDialog(this, "Select a customer from the table first.", "Warning", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        
+        String name = txtName.getText().trim();
+        String phone = txtPhone.getText().trim();
+        String address = txtAddress.getText().trim();
+        
+        //Checking the input
+         if (name.isEmpty() || phone.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Full Name and Phone are required.", "Warning", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+         String sql = "UPDATE tblCustomers SET FullName=?, Phone=?, Address=? WHERE CustomerID=?";
+         try (Connection conn = DBConnection.getConnection();
+             PreparedStatement pst = conn.prepareStatement(sql)) {
+             if(conn == null) return;
+             
+            pst.setString(1, name);
+            pst.setString(2, phone);
+            pst.setString(3, address);
+            pst.setInt(4, selectedCustomerId);
+            pst.executeUpdate();
+            
+            JOptionPane.showMessageDialog(this, "Customer updated successfully!");
+            clearFields();
+            loadCustomer();
+         } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, "Update Error: " + e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }//GEN-LAST:event_btnUpdateActionPerformed
+
+    private void btnDeleteActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnDeleteActionPerformed
+         if (selectedCustomerId == -1) {
+            JOptionPane.showMessageDialog(this, "Select a customer from the table first.", "Warning", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        int confirm = JOptionPane.showConfirmDialog(this, "Delete this customer?\nNote: Orders of this customer will remain.", "Delete", JOptionPane.YES_NO_OPTION);
+        if (confirm != JOptionPane.YES_OPTION) return;
+
+        try (Connection conn = DBConnection.getConnection()) {
+            if (conn == null) return;
+
+            // Check Order
+            String checkSql = "SELECT COUNT(*) FROM tblOrders WHERE CustomerID=?";
+            try (PreparedStatement check = conn.prepareStatement(checkSql)) {
+                check.setInt(1, selectedCustomerId);
+                try (ResultSet rs = check.executeQuery()) {
+                    rs.next();
+                    int orderCount = rs.getInt(1);
+                    if (orderCount > 0) {
+                        JOptionPane.showMessageDialog(this, "Cannot delete! This customer has " + orderCount + " order(s).\nDelete orders first.", "Cannot Delete", JOptionPane.ERROR_MESSAGE);
+                        return;
+                    }
+                }
+            }
+
+            // Delete customer
+            String delSql = "DELETE FROM tblCustomers WHERE CustomerID=?";
+            try (PreparedStatement pst = conn.prepareStatement(delSql)) {
+                pst.setInt(1, selectedCustomerId);
+                pst.executeUpdate();
+                JOptionPane.showMessageDialog(this, "Customer deleted successfully!");
+                clearFields();
+                loadCustomer();
+            }
+            
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, "Delete Error: " + e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }//GEN-LAST:event_btnDeleteActionPerformed
+
+    private void btnSearchActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnSearchActionPerformed
+         String keyword = txtSearch.getText().trim();
+        String sql = "SELECT CustomerID, FullName, Phone, Address, DateAdded FROM tblCustomers WHERE FullName LIKE ? OR Phone LIKE ? ORDER BY CustomerID DESC";
+        
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement pst = conn.prepareStatement(sql)) {
+             
+            if (conn == null) return;
+
+            pst.setString(1, "%" + keyword + "%");
+            pst.setString(2, "%" + keyword + "%");
+            
+            try (ResultSet rs = pst.executeQuery()) {
+                DefaultTableModel model = (DefaultTableModel) tblCustomers.getModel();
+                model.setRowCount(0);
+                while (rs.next()) {
+                    model.addRow(new Object[]{
+                        rs.getInt("CustomerID"),
+                        rs.getString("FullName"),
+                        rs.getString("Phone"),
+                        rs.getString("Address"),
+                        rs.getDate("DateAdded")
+                    });
+                }
+            }
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, "Search Error: " + e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }//GEN-LAST:event_btnSearchActionPerformed
+
+    private void btnClearActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnClearActionPerformed
+        clearFields();
+    }//GEN-LAST:event_btnClearActionPerformed
+
+    private void btnBackActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnBackActionPerformed
+        this.dispose();
+        try (Connection conn = DBConnection.getConnection()) {
+            if (conn == null) return;
+
+            String sql = "SELECT Role, ChangeCount FROM tblUsers WHERE UserID=?";
+            try (PreparedStatement pst = conn.prepareStatement(sql)) {
+                pst.setInt(1, loginUserId);
+                try (ResultSet rs = pst.executeQuery()) {
+                    if (rs.next()) {
+                        String role = rs.getString("Role");
+                        if (role.equalsIgnoreCase("Admin")) {
+                            int cc = rs.getInt("ChangeCount");
+                            new Admin(loginUserId, loginUsername, cc).setVisible(true);
+                        } else {
+                            new Employee(loginUserId, loginUsername).setVisible(true);
+                        }
+                    }
+                }
+            }
+        } catch (Exception e) {
+            new LOGIN().setVisible(true); 
+        }
+    }//GEN-LAST:event_btnBackActionPerformed
 
     /**
      * @param args the command line arguments

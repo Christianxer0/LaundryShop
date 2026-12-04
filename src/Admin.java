@@ -1,3 +1,10 @@
+import java.sql.Connection;
+import java.sql.PreparedStatement;  
+import javax.swing.JOptionPane;
+import java.sql.ResultSet;
+
+
+
 /*
  * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
  * Click nbfs://nbhost/SystemFileSystem/Templates/GUIForms/JFrame.java to edit this template
@@ -14,10 +21,88 @@ public class Admin extends javax.swing.JFrame {
     /**
      * Creates new form Admin
      */
+    int loginUserId;
+    String loginUsername;
+    int loginChangeCount;
+    
+    public Admin(int userId, String username, int changeCount) {
+    initComponents();
+    this.loginUserId = userId;
+    this.loginUsername = username;
+    this.loginChangeCount = changeCount;
+    
+    
+    lblAdminName.setText("Welcome, " + username + " (Admin)");
+    lblChangeCount.setText("Username changes: " + changeCount + "/3");
+    
+    loadDashBoard();
+    
+    
+    if(changeCount >= 3) {
+         btnChangeUsername.setEnabled(false);
+         btnChangeUsername.setText("Change Username (Locked)");
+    }
+            }
     public Admin() {
         initComponents();
+        this.loginUserId = 1;
+        this.loginUsername = "admin";
+        this.loginChangeCount = 0;
+        loadDashBoard();
     }
+    
+    private void loadDashBoard() {
+    
+         try (Connection conn = DBConnection.getConnection()) {
+            if (conn == null) return;
 
+            // Total Customers
+            try (PreparedStatement pst1 = conn.prepareStatement("SELECT COUNT(*) FROM tblCustomers");
+                 ResultSet rs1 = pst1.executeQuery()) {
+                if (rs1.next()) lblOrderCount.setText(String.valueOf(rs1.getInt(1)));
+            }
+            
+            // TotalOrders
+            try (PreparedStatement pst2 = conn.prepareStatement("SELECT COUNT(*) FROM tblOrders");
+                 ResultSet rs2 = pst2.executeQuery()) {
+                if (rs2.next()) lblOrderCount.setText(String.valueOf(rs2.getInt(1)));
+            }
+            
+            // Total Sales 
+            String sqlSales =  "SELECT SUM(o.Kilo * s.PricePerKilo) AS TotalSales " +
+                  "FROM tblOrders o " +
+                  "INNER JOIN tblServices s ON o.ServiceID = s.ServiceID " +
+                  "INNER JOIN tblPaymentStatus p ON o.PaymentStatusID = p.PaymentStatusID " +
+                  "WHERE p.PaymentStatusName = 'Paid' ";
+            
+            try(PreparedStatement pst3 = conn.prepareStatement(sqlSales);
+                    ResultSet rs3 = pst3.executeQuery()) {
+            if (rs3.next()) {
+                    double sales = rs3.getDouble("TotalSales");
+                    lblSalesAmount.setText("₱" + String.format("%,.0f", sales)); 
+                }
+            }
+            
+            // Pending Orders 
+             String sqlPending = "SELECT COUNT(*) AS PendingCount " +
+                    "FROM tblOrders o " +
+                    "INNER JOIN tblStatus st ON o.StatusID = st.StatusID " +
+                    "WHERE st.StatusName = 'Pending' ";
+             
+             try (PreparedStatement pst4 = conn.prepareStatement(sqlPending);
+                 ResultSet rs4 = pst4.executeQuery()) {
+                if (rs4.next()) lblPendingCount.setText(String.valueOf(rs4.getInt("PendingCount")));
+            }
+
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, "Dashboard Error: " + e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }             
+    
+ 
+    
+    
+    
     /**
      * This method is called from within the constructor to initialize the form.
      * WARNING: Do NOT modify this code. The content of this method is always
@@ -120,6 +205,11 @@ public class Admin extends javax.swing.JFrame {
         btnReports.setBorderPainted(false);
         btnReports.setFocusPainted(false);
         btnReports.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        btnReports.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnReportsActionPerformed(evt);
+            }
+        });
         sidebarPanel.add(btnReports, new org.netbeans.lib.awtextra.AbsoluteConstraints(15, 260, 200, 42));
 
         btnChangeUsername.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
@@ -250,11 +340,16 @@ public class Admin extends javax.swing.JFrame {
     }// </editor-fold>//GEN-END:initComponents
 
     private void btnOrdersActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnOrdersActionPerformed
-        // TODO add your handling code here:
+        new Order(loginUserId, loginUsername).setVisible(true);
+        this.dispose();
     }//GEN-LAST:event_btnOrdersActionPerformed
 
     private void btnLogoutActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnLogoutActionPerformed
-        // TODO add your handling code here:
+    int confirm = JOptionPane.showConfirmDialog(this, "Are you sure you want to logout?", "Logout", JOptionPane.YES_NO_OPTION);
+        if (confirm == JOptionPane.YES_OPTION) {
+            this.dispose();
+            new LOGIN().setVisible(true); 
+        } 
     }//GEN-LAST:event_btnLogoutActionPerformed
 
     private void btnDashboardActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnDashboardActionPerformed
@@ -262,12 +357,23 @@ public class Admin extends javax.swing.JFrame {
     }//GEN-LAST:event_btnDashboardActionPerformed
 
     private void btnCustomerActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnCustomerActionPerformed
-        // TODO add your handling code here:
+        new Customer(loginUserId, loginUsername).setVisible(true);
+        this.dispose();
     }//GEN-LAST:event_btnCustomerActionPerformed
 
     private void btnChangeUsernameActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnChangeUsernameActionPerformed
-        // TODO add your handling code here:
+        if (loginChangeCount >= 3) {
+            JOptionPane.showMessageDialog(this, "You have already changed your username 3 times.\nYou cannot change it anymore.", "Locked", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        new ChangeUsername(loginUserId, loginUsername, loginChangeCount).setVisible(true);
+        this.dispose();
     }//GEN-LAST:event_btnChangeUsernameActionPerformed
+
+    private void btnReportsActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnReportsActionPerformed
+         new Report(loginUserId, loginUsername).setVisible(true);
+        this.dispose();
+    }//GEN-LAST:event_btnReportsActionPerformed
 
     /**
      * @param args the command line arguments
@@ -299,8 +405,9 @@ public class Admin extends javax.swing.JFrame {
         /* Create and display the form */
         java.awt.EventQueue.invokeLater(new Runnable() {
             public void run() {
-                new Admin().setVisible(true);
+                new Admin(1, "admin", 0).setVisible(true);
             }
+
         });
     }
 
