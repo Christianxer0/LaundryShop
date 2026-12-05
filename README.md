@@ -98,6 +98,13 @@ If asked during a project defense, here are the key technical highlights of this
 
 ---
 
+## 🎬 Quick Preview
+
+![Demo Preview](<img width="800" height="450" alt="demo" src="https://github.com/user-attachments/assets/4d3dbfcb-0f24-427c-ad62-a02b19c8adb1" />
+)
+
+---
+
 ## 🐛 Troubleshooting
 
 *   **Error: `connection does not exist` or `given file does not exist`**
