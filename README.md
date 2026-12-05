@@ -1,6 +1,4 @@
-Here is a comprehensive and professional `README.md` for your project. You can copy and paste this into a file named **`README.md`** in your project folder or GitHub repository. It is structured to impress your panelists during your defense.
 
-***
 
 # 🧺 LaundryTrack: Laundry Management System
 
