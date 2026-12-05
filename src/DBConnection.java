@@ -15,23 +15,16 @@ import javax.swing.JOptionPane;
  */
 public class DBConnection {
      
-    private static final String DB_PATH = "C:/LaundryDB/LaundryTrack.accdb";
+  private static final String DB_PATH = "C:/LaundryDB/LaundryTrack.accdb";
     private static final String URL = "jdbc:ucanaccess://" + DB_PATH;
     
-    private static Connection conn = null;
-    
+    // Bawat tawag, laging bago at malinis ang connection
     public static Connection getConnection() {
         try {
-            
-            if (conn == null || conn.isClosed()) {
-                Class.forName("net.ucanaccess.jdbc.UcanaccessDriver"); 
-                conn = DriverManager.getConnection(URL);
-                conn.setAutoCommit(true);
-                System.out.println("Connected to LaundryTrack.accdb - SUCCESS");
-            }
-            return conn;
+            Class.forName("net.ucanaccess.jdbc.UcanaccessDriver"); 
+            return DriverManager.getConnection(URL);
         } catch (ClassNotFoundException e) {
-            JOptionPane.showMessageDialog(null, "Driver Error: UCanAccess JAR files not found.", "Error", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(null, "Driver Error: UCanAccess JARs not found.", "Error", JOptionPane.ERROR_MESSAGE);
             return null;
         } catch (SQLException e) {
             JOptionPane.showMessageDialog(null, "DB Error: " + e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);

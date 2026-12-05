@@ -1,3 +1,8 @@
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import javax.swing.JOptionPane;
+import javax.swing.table.DefaultTableModel;
 /*
  * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
  * Click nbfs://nbhost/SystemFileSystem/Templates/GUIForms/JFrame.java to edit this template
@@ -18,7 +23,140 @@ public class Report extends javax.swing.JFrame {
         initComponents();
         this.loginUserId = userId;
         this.loginUsername = username;
+        
+        setupFilter();
+        loadSummary();
+        loadReport("All");
 }
+    public Report() {
+        initComponents();
+        setupFilter();
+        loadSummary();
+        loadReport("All");
+    }
+    
+    //FIlter Combos
+    private void setupFilter() {
+        cmbFilter.removeAllItems();
+        cmbFilter.addItem("All");
+        cmbFilter.addItem("Pending");
+        cmbFilter.addItem("Washing");
+        cmbFilter.addItem("Ready");
+        cmbFilter.addItem("Completed");
+    }
+    
+    //LOAD SUMMARY
+    private void loadSummary() {
+        try (Connection conn = DBConnection.getConnection()) {
+            if (conn == null) return;
+
+            // Total Orders (lblOrdersValue)
+            try (PreparedStatement pst = conn.prepareStatement("SELECT COUNT(*) FROM tblOrders");
+                 ResultSet rs = pst.executeQuery()) {
+                if (rs.next()) lblOrdersValue.setText(String.valueOf(rs.getInt(1)));
+            }
+
+            // Pending Orders (lblPendingValue)
+            String sqlPending = "SELECT COUNT(*) FROM tblOrders o " +
+                                "INNER JOIN tblStatus st ON o.StatusID = st.StatusID " +
+                                "WHERE st.StatusName = 'Pending'";
+            try (PreparedStatement pst = conn.prepareStatement(sqlPending);
+                 ResultSet rs = pst.executeQuery()) {
+                if (rs.next()) lblPendingValue.setText(String.valueOf(rs.getInt(1)));
+            }
+
+            // Total Sales/Paid (lblSalesValue)
+            String sqlSales = "SELECT SUM(o.Kilo * s.PricePerKilo) " +
+                              "FROM tblOrders o " +
+                              "INNER JOIN tblServices s ON o.ServiceID = s.ServiceID " +
+                              "INNER JOIN tblPaymentStatus ps ON o.PaymentStatusID = ps.PaymentStatusID " +
+                              "WHERE ps.PaymentStatusName = 'Paid'";
+            try (PreparedStatement pst = conn.prepareStatement(sqlSales);
+                 ResultSet rs = pst.executeQuery()) {
+                if (rs.next()) {
+                    double sales = rs.getDouble(1);
+                    lblSalesValue.setText("₱" + String.format("%.2f", sales));
+                }
+            }
+
+            // Unpaid Amount (lblUnpaidValue)
+            String sqlUnpaid = "SELECT SUM(o.Kilo * s.PricePerKilo) " +
+                               "FROM tblOrders o " +
+                               "INNER JOIN tblServices s ON o.ServiceID = s.ServiceID " +
+                               "INNER JOIN tblPaymentStatus ps ON o.PaymentStatusID = ps.PaymentStatusID " +
+                               "WHERE ps.PaymentStatusName = 'Unpaid'";
+            try (PreparedStatement pst = conn.prepareStatement(sqlUnpaid);
+                 ResultSet rs = pst.executeQuery()) {
+                if (rs.next()) {
+                    double unpaid = rs.getDouble(1);
+                    lblUnpaidValue.setText("₱" + String.format("%.2f", unpaid));
+                }
+            }
+
+            // Best Service (lblBestService) - TOP 1 sa Access
+            String sqlBest = "SELECT TOP 1 s.ServiceName, COUNT(o.OrderID) AS Cnt " +
+                             "FROM tblOrders o " +
+                             "INNER JOIN tblServices s ON o.ServiceID = s.ServiceID " +
+                             "GROUP BY s.ServiceName ORDER BY Cnt DESC";
+            try (PreparedStatement pst = conn.prepareStatement(sqlBest);
+                 ResultSet rs = pst.executeQuery()) {
+                if (rs.next()) {
+                    lblBestService.setText(rs.getString("ServiceName"));
+                } else {
+                    lblBestService.setText("Wala pa");
+                }
+            }
+
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, "Summary Error: " + e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    //Load Report
+    private void loadReport(String statusFilter) {
+        String sql = "SELECT o.OrderID, c.FullName, s.ServiceName, o.Kilo, " +
+                     "(o.Kilo * s.PricePerKilo) AS Total, st.StatusName, ps.PaymentStatusName, o.PickupDate " +
+                     "FROM tblOrders o " +
+                     "INNER JOIN tblCustomers c ON o.CustomerID = c.CustomerID " +
+                     "INNER JOIN tblServices s ON o.ServiceID = s.ServiceID " +
+                     "INNER JOIN tblStatus st ON o.StatusID = st.StatusID " +
+                     "INNER JOIN tblPaymentStatus ps ON o.PaymentStatusID = ps.PaymentStatusID ";
+
+        if (!statusFilter.equals("All")) {
+            sql += " WHERE st.StatusName = ? ";
+        }
+        sql += " ORDER BY o.OrderID DESC";
+
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement pst = conn.prepareStatement(sql)) {
+             
+            if (conn == null) return;
+
+            if (!statusFilter.equals("All")) {
+                pst.setString(1, statusFilter);
+            }
+
+            try (ResultSet rs = pst.executeQuery()) {
+                DefaultTableModel model = (DefaultTableModel) tblReport.getModel();
+                model.setRowCount(0);
+                
+                while (rs.next()) {
+                    model.addRow(new Object[]{
+                        rs.getInt("OrderID"),
+                        rs.getString("FullName"),
+                        rs.getString("ServiceName"),
+                        rs.getDouble("Kilo"),
+                        rs.getDouble("Total"),
+                        rs.getString("StatusName"),
+                        rs.getString("PaymentStatusName"),
+                        rs.getDate("PickupDate")
+                    });
+                }
+            }
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, "Report Error: " + e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
     
     
 
@@ -83,6 +221,11 @@ public class Report extends javax.swing.JFrame {
         btnBack.setText("Back");
         btnBack.setBorderPainted(false);
         btnBack.setFocusPainted(false);
+        btnBack.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnBackActionPerformed(evt);
+            }
+        });
         headerPanel.add(btnBack, new org.netbeans.lib.awtextra.AbsoluteConstraints(790, 20, 80, 35));
 
         getContentPane().add(headerPanel, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 0, 900, 80));
@@ -109,6 +252,11 @@ public class Report extends javax.swing.JFrame {
         btnGenerate.setForeground(java.awt.Color.white);
         btnGenerate.setText("GENERATE REPORT");
         btnGenerate.setBorderPainted(false);
+        btnGenerate.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnGenerateActionPerformed(evt);
+            }
+        });
         filterPanel.add(btnGenerate, new org.netbeans.lib.awtextra.AbsoluteConstraints(290, 15, 180, 30));
 
         btnPrint.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
@@ -116,6 +264,11 @@ public class Report extends javax.swing.JFrame {
         btnPrint.setText("Print");
         btnPrint.setBorderPainted(false);
         btnPrint.setFocusPainted(false);
+        btnPrint.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnPrintActionPerformed(evt);
+            }
+        });
         filterPanel.add(btnPrint, new org.netbeans.lib.awtextra.AbsoluteConstraints(750, 15, 80, 30));
 
         mainPanel.add(filterPanel, new org.netbeans.lib.awtextra.AbsoluteConstraints(25, 15, 850, 60));
@@ -244,6 +397,46 @@ public class Report extends javax.swing.JFrame {
 
         pack();
     }// </editor-fold>//GEN-END:initComponents
+
+    private void btnGenerateActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnGenerateActionPerformed
+        // TODO add your handling code here:
+         String selectedFilter = cmbFilter.getSelectedItem().toString();
+        loadReport(selectedFilter);
+    }//GEN-LAST:event_btnGenerateActionPerformed
+
+    private void btnPrintActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnPrintActionPerformed
+        // TODO add your handling code here:
+        try {
+            boolean printed = tblReport.print();
+            if (printed) {
+                JOptionPane.showMessageDialog(this, "Report printed successfully!");
+            }
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, "Print Error: " + e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }//GEN-LAST:event_btnPrintActionPerformed
+
+    private void btnBackActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnBackActionPerformed
+        // TODO add your handling code here:
+        this.dispose();
+        try (Connection conn = DBConnection.getConnection()) {
+            if (conn == null) {
+                new Admin(loginUserId, loginUsername, 0).setVisible(true);
+                return;
+            }
+            
+            String sql = "SELECT ChangeCount FROM tblUsers WHERE UserID=?";
+            try (PreparedStatement pst = conn.prepareStatement(sql)) {
+                pst.setInt(1, loginUserId);
+                try (ResultSet rs = pst.executeQuery()) {
+                    int cc = rs.next() ? rs.getInt(1) : 0;
+                    new Admin(loginUserId, loginUsername, cc).setVisible(true);
+                }
+            }
+        } catch (Exception e) {
+            new Admin(loginUserId, loginUsername, 0).setVisible(true);
+        }
+    }//GEN-LAST:event_btnBackActionPerformed
 
     /**
      * @param args the command line arguments
