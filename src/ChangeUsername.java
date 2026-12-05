@@ -1,3 +1,8 @@
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import javax.swing.JOptionPane;
+import javax.swing.table.DefaultTableModel;
 /*
  * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
  * Click nbfs://nbhost/SystemFileSystem/Templates/GUIForms/JFrame.java to edit this template
@@ -20,6 +25,27 @@ public class ChangeUsername extends javax.swing.JFrame {
         this.loginUsername = username;
         this.loginChangeCount = changeCount;
         initComponents();
+        
+        txtCurrentUsername.setText(loginUsername); 
+        lblChangeCount.setText(loginChangeCount + " / 3 changes used");
+        txtNewUsername.setText(""); 
+        
+        if (loginChangeCount >= 3) {
+            txtNewUsername.setEnabled(false);
+            btnChangeUsername.setEnabled(false);
+            lblNote.setText("LOCKED - You have reached the maximum of 3 changes.");
+        } else {
+            lblNote.setText("You have " + (3 - loginChangeCount) + " change(s) left.");
+        }
+    }
+    
+    public ChangeUsername(){
+    initComponents();
+        this.loginUserId = 1;
+        this.loginUsername = "admin";
+        this.loginChangeCount = 0;
+        txtCurrentUsername.setText("admin");
+        lblChangeCount.setText("0 / 3 changes used");
     }
 
     /**
@@ -43,7 +69,7 @@ public class ChangeUsername extends javax.swing.JFrame {
         lblCurrentUserLabel = new javax.swing.JLabel();
         txtCurrentUsername = new javax.swing.JTextField();
         lblNewUserLabel = new javax.swing.JLabel();
-        jTextField1 = new javax.swing.JTextField();
+        txtNewUsername = new javax.swing.JTextField();
         lblChangeCount = new javax.swing.JLabel();
         btnChangeUsername = new javax.swing.JButton();
         btnBack = new javax.swing.JButton();
@@ -114,11 +140,16 @@ public class ChangeUsername extends javax.swing.JFrame {
         lblNewUserLabel.setText("NEW USERNAME");
         rightPanel.add(lblNewUserLabel, new org.netbeans.lib.awtextra.AbsoluteConstraints(40, 195, 200, 15));
 
-        jTextField1.setBackground(new java.awt.Color(248, 250, 252));
-        jTextField1.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
-        jTextField1.setForeground(new java.awt.Color(15, 23, 42));
-        jTextField1.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(203, 213, 225)));
-        rightPanel.add(jTextField1, new org.netbeans.lib.awtextra.AbsoluteConstraints(40, 215, 380, 45));
+        txtNewUsername.setBackground(new java.awt.Color(248, 250, 252));
+        txtNewUsername.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
+        txtNewUsername.setForeground(new java.awt.Color(15, 23, 42));
+        txtNewUsername.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(203, 213, 225)));
+        txtNewUsername.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                txtNewUsernameActionPerformed(evt);
+            }
+        });
+        rightPanel.add(txtNewUsername, new org.netbeans.lib.awtextra.AbsoluteConstraints(40, 215, 380, 45));
 
         lblChangeCount.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
         lblChangeCount.setForeground(new java.awt.Color(22, 163, 74));
@@ -132,12 +163,22 @@ public class ChangeUsername extends javax.swing.JFrame {
         btnChangeUsername.setBorderPainted(false);
         btnChangeUsername.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btnChangeUsername.setFocusPainted(false);
+        btnChangeUsername.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnChangeUsernameActionPerformed(evt);
+            }
+        });
         rightPanel.add(btnChangeUsername, new org.netbeans.lib.awtextra.AbsoluteConstraints(40, 300, 380, 48));
 
         btnBack.setForeground(new java.awt.Color(100, 116, 139));
         btnBack.setText("Back to Dashboard");
         btnBack.setBorderPainted(false);
         btnBack.setFocusPainted(false);
+        btnBack.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnBackActionPerformed(evt);
+            }
+        });
         rightPanel.add(btnBack, new org.netbeans.lib.awtextra.AbsoluteConstraints(40, 355, 380, 30));
 
         lblNote.setFont(new java.awt.Font("Segoe UI", 0, 11)); // NOI18N
@@ -150,6 +191,118 @@ public class ChangeUsername extends javax.swing.JFrame {
 
         pack();
     }// </editor-fold>//GEN-END:initComponents
+
+    private void btnChangeUsernameActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnChangeUsernameActionPerformed
+                String newUsername = txtNewUsername.getText().trim(); 
+
+        // 1. Blank check
+        if (newUsername.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Please enter a new username.");
+            return;
+        }
+
+        // 2. Same as old check
+        if (newUsername.equalsIgnoreCase(loginUsername)) {
+            JOptionPane.showMessageDialog(this, "New username must be different from current username.");
+            return;
+        }
+
+        // 3. Length check
+        if (newUsername.length() < 4) {
+            JOptionPane.showMessageDialog(this, "Username must be at least 4 characters.");
+            return;
+        }
+
+        // 4. No spaces
+        if (newUsername.contains(" ")) {
+            JOptionPane.showMessageDialog(this, "Username must not contain spaces.");
+            return;
+        }
+
+        // 5. Max 3 check
+        if (loginChangeCount >= 3) {
+            JOptionPane.showMessageDialog(this, "You have already changed your username 3 times.\nYou cannot change it anymore.", "Locked", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+
+        // 6. Confirm
+        int confirm = JOptionPane.showConfirmDialog(this, "Change username from '" + loginUsername + "' to '" + newUsername + "'?\n\nThis will be change #" + (loginChangeCount + 1) + " of 3.", "Confirm Change", JOptionPane.YES_NO_OPTION);
+        if (confirm != JOptionPane.YES_OPTION) return;
+
+        // 7. DATABASE TRANSACTION (Gamit ang try-with-resources)
+        try (Connection conn = DBConnection.getConnection()) {
+            if (conn == null) return;
+
+            // Check kung taken na ang username
+            String checkSql = "SELECT COUNT(*) FROM tblUsers WHERE Username=? AND UserID<>?";
+            try (PreparedStatement check = conn.prepareStatement(checkSql)) {
+                check.setString(1, newUsername);
+                check.setInt(2, loginUserId);
+                try (ResultSet rsCheck = check.executeQuery()) {
+                    rsCheck.next();
+                    if (rsCheck.getInt(1) > 0) {
+                        JOptionPane.showMessageDialog(this, "Username '" + newUsername + "' is already taken. Choose another one.");
+                        return;
+                    }
+                }
+            }
+
+            // Insert sa History
+            String histSql = "INSERT INTO tblUsernameHistory (UserID, OldUsername, NewUsername, DateChanged) VALUES (?, ?, ?, Now())";
+            try (PreparedStatement pstHistory = conn.prepareStatement(histSql)) {
+                pstHistory.setInt(1, loginUserId);
+                pstHistory.setString(2, loginUsername);
+                pstHistory.setString(3, newUsername);
+                pstHistory.executeUpdate();
+            }
+
+            // Update tblUsers
+            int newCount = loginChangeCount + 1;
+            boolean isLocked = (newCount >= 3);
+            
+            String updateSql = "UPDATE tblUsers SET Username=?, ChangeCount=?, IsLocked=? WHERE UserID=?";
+            try (PreparedStatement pstUpdate = conn.prepareStatement(updateSql)) {
+                pstUpdate.setString(1, newUsername);
+                pstUpdate.setInt(2, newCount);
+                pstUpdate.setBoolean(3, isLocked);
+                pstUpdate.setInt(4, loginUserId);
+                pstUpdate.executeUpdate();
+            }
+
+            // 8. Update local variables at UI
+            loginUsername = newUsername;
+            loginChangeCount = newCount;
+
+            txtCurrentUsername.setText(newUsername);
+            lblChangeCount.setText(newCount + " / 3 changes used");
+            txtNewUsername.setText("");
+
+            if (isLocked) {
+                txtNewUsername.setEnabled(false);
+                btnChangeUsername.setEnabled(false);
+                lblNote.setText("LOCKED - You have reached the maximum of 3 changes.");
+                JOptionPane.showMessageDialog(this, "Username changed to '" + newUsername + "'!\n\nThis was your LAST change (3/3).\nYour username is now LOCKED.", "Last Change", JOptionPane.WARNING_MESSAGE);
+            } else {
+                lblNote.setText("You have " + (3 - newCount) + " change(s) left.");
+                JOptionPane.showMessageDialog(this, "Username changed successfully!\nNew username: " + newUsername + "\nChanges used: " + newCount + "/3");
+            }
+
+            // loadHistory(); // I-uncomment kung may table
+
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, "Change Error: " + e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }//GEN-LAST:event_btnChangeUsernameActionPerformed
+
+    private void btnBackActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnBackActionPerformed
+        // TODO add your handling code here:
+        this.dispose();
+        new Admin(loginUserId, loginUsername, loginChangeCount).setVisible(true);
+    }//GEN-LAST:event_btnBackActionPerformed
+
+    private void txtNewUsernameActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtNewUsernameActionPerformed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_txtNewUsernameActionPerformed
 
     /**
      * @param args the command line arguments
@@ -189,7 +342,6 @@ public class ChangeUsername extends javax.swing.JFrame {
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton btnBack;
     private javax.swing.JButton btnChangeUsername;
-    private javax.swing.JTextField jTextField1;
     private javax.swing.JLabel lblBigCount;
     private javax.swing.JLabel lblChangeCount;
     private javax.swing.JLabel lblCountSub;
@@ -204,5 +356,6 @@ public class ChangeUsername extends javax.swing.JFrame {
     private javax.swing.JPanel leftPanel;
     private javax.swing.JPanel rightPanel;
     private javax.swing.JTextField txtCurrentUsername;
+    private javax.swing.JTextField txtNewUsername;
     // End of variables declaration//GEN-END:variables
 }
